@@ -97,17 +97,13 @@ function snippetForFinding(finding: Finding, regions: CodeRegion[]): string {
 
 function normalizeTitle(title: string, description: string, details: string): string {
   const cleanedTitle = stripMarkdown(title || "");
-  if (/^CWE-\d+:/i.test(cleanedTitle) || cleanedTitle === "Unknown CWE") {
-    return cleanedTitle;
-  }
-
+  const titleWithoutPrefixes = stripCwePrefixes(cleanedTitle);
   const cwe = inferCwe(`${cleanedTitle} ${description} ${details}`);
   if (!cwe) {
-    return cleanedTitle ? `Unknown CWE: ${cleanedTitle}` : "Unknown CWE";
+    return titleWithoutPrefixes || "Security Finding";
   }
 
-  const name = cleanedTitle.replace(/^CWE-\d+\s*:?\s*/i, "") || cwe.name;
-  return `${cwe.id}: ${name}`;
+  return `${cwe.id}: ${cwe.name}`;
 }
 
 function normalizeSeverity(finding: Finding): Finding["severity"] {
@@ -151,4 +147,14 @@ function inferCwe(text: string): { id: string; name: string } | undefined {
   ];
 
   return mappings.find((mapping) => mapping.pattern.test(normalized));
+}
+
+function stripCwePrefixes(title: string): string {
+  return title
+    .replace(/^(?:(?:CWE-\d+|Unknown CWE)\s*:?\s*)+/i, "")
+    .replace(/\bUnknown CWE\s*:?\s*/gi, "")
+    .replace(/\bCWE-\d+\s*:?\s*/gi, "")
+    .replace(/^\bPotential\b\s+/i, "")
+    .replace(/\s+/g, " ")
+    .trim();
 }

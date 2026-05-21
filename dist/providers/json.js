@@ -37,7 +37,7 @@ function normalizeFinding(value) {
     const candidate = value;
     const lineNumber = Number(candidate.line_number);
     const finding = {
-        title: clean(candidate.title) || "Unknown CWE",
+        title: clean(candidate.title) || "Security Finding",
         severity: normalizeSeverity(candidate.severity),
         description: clean(candidate.description),
         remediation: clean(candidate.remediation),

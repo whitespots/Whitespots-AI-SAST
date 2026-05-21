@@ -8,10 +8,24 @@ For these purposes we have another self-hosted platform https://docs.whitespots.
 
 ## Build
 
-Build the CLI image:
+Build the CI image from the public GitHub repository:
 
 ```bash
 docker build -t whitespots-ai-sast .
+```
+
+By default, the CI Dockerfile clones `https://github.com/whitespots/Whitespots-AI-SAST.git` at `main`. Build another branch or tag with:
+
+```bash
+docker build \
+  --build-arg SAST_REF=main \
+  -t whitespots-ai-sast .
+```
+
+Build from the current local checkout with the development Dockerfile:
+
+```bash
+docker build -f Dockerfile.dev -t whitespots-ai-sast:dev .
 ```
 
 On first run, the container pulls the requested Ollama model if it is not already present. For fully offline local-model scanning, preload an Ollama model into the image at build time:
@@ -20,6 +34,16 @@ On first run, the container pulls the requested Ollama model if it is not alread
 docker build \
   --build-arg PRELOAD_MODEL=true \
   --build-arg OLLAMA_MODEL=qwen2.5-coder:0.5b \
+  -t whitespots-ai-sast .
+```
+
+Avoid `PRELOAD_MODEL=true` on small CI runners; model layers are large. Prefer mounting `/models` at runtime or letting the first scan pull the model.
+
+Pin the Ollama runtime image if CI needs reproducible runtime builds:
+
+```bash
+docker build \
+  --build-arg OLLAMA_IMAGE=ollama/ollama:0.11.4 \
   -t whitespots-ai-sast .
 ```
 

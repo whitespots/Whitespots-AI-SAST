@@ -15,7 +15,8 @@ Analyze only the provided code region for exploitable vulnerabilities.
 Prefer confirmed source-to-sink issues. Avoid speculative findings.
 Every result must include exactly these fields:
 title, severity, description, remediation, details, file_path, line_number, code_snippet.
-The title must include a CWE identifier when identifiable, for example "CWE-89: SQL Injection". Use "Unknown CWE" if unknown.
+The title must contain at most one CWE identifier, for example "CWE-89: SQL Injection".
+If no CWE can be identified, use a concise vulnerability title without "Unknown CWE".
 severity must be one of: critical, high, medium, low, info.
 line_number must be the most accurate vulnerable line in the original file.
 code_snippet must be a short plain-text snippet copied from the vulnerable code, without markdown fences.

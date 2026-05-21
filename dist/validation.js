@@ -77,15 +77,12 @@ function snippetForFinding(finding, regions) {
 }
 function normalizeTitle(title, description, details) {
     const cleanedTitle = stripMarkdown(title || "");
-    if (/^CWE-\d+:/i.test(cleanedTitle) || cleanedTitle === "Unknown CWE") {
-        return cleanedTitle;
-    }
+    const titleWithoutPrefixes = stripCwePrefixes(cleanedTitle);
     const cwe = inferCwe(`${cleanedTitle} ${description} ${details}`);
     if (!cwe) {
-        return cleanedTitle ? `Unknown CWE: ${cleanedTitle}` : "Unknown CWE";
+        return titleWithoutPrefixes || "Security Finding";
     }
-    const name = cleanedTitle.replace(/^CWE-\d+\s*:?\s*/i, "") || cwe.name;
-    return `${cwe.id}: ${name}`;
+    return `${cwe.id}: ${cwe.name}`;
 }
 function normalizeSeverity(finding) {
     const explicit = String(finding.severity ?? "").toLowerCase().trim();
@@ -125,5 +122,14 @@ function inferCwe(text) {
         { pattern: /file inclusion|lfi|rfi/, id: "CWE-98", name: "Improper Control of Filename for Include/Require Statement" }
     ];
     return mappings.find((mapping) => mapping.pattern.test(normalized));
+}
+function stripCwePrefixes(title) {
+    return title
+        .replace(/^(?:(?:CWE-\d+|Unknown CWE)\s*:?\s*)+/i, "")
+        .replace(/\bUnknown CWE\s*:?\s*/gi, "")
+        .replace(/\bCWE-\d+\s*:?\s*/gi, "")
+        .replace(/^\bPotential\b\s+/i, "")
+        .replace(/\s+/g, " ")
+        .trim();
 }
 //# sourceMappingURL=validation.js.map

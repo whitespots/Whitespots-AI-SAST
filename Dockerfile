@@ -1,19 +1,22 @@
+ARG OLLAMA_IMAGE=ollama/ollama:latest
+
 FROM node:20-bookworm-slim AS build
+
+ARG SAST_REPO=https://github.com/whitespots/Whitespots-AI-SAST.git
+ARG SAST_REF=main
 
 WORKDIR /app
 
 RUN apt-get update \
-  && apt-get install -y --no-install-recommends python3 make g++ ca-certificates \
+  && apt-get install -y --no-install-recommends git python3 make g++ ca-certificates \
   && rm -rf /var/lib/apt/lists/*
 
-COPY package.json package-lock.json* tsconfig.json ./
-COPY src ./src
-
-RUN npm ci --legacy-peer-deps \
+RUN git clone --depth 1 --branch "$SAST_REF" "$SAST_REPO" . \
+  && npm ci --legacy-peer-deps \
   && npm run build \
   && npm prune --omit=dev --legacy-peer-deps
 
-FROM node:20-bookworm-slim
+FROM ${OLLAMA_IMAGE}
 
 ENV NODE_ENV=production
 ENV OLLAMA_HOST=http://127.0.0.1:11434
@@ -21,19 +24,14 @@ ENV OLLAMA_MODELS=/models
 
 WORKDIR /app
 
-RUN apt-get update \
-  && apt-get install -y --no-install-recommends curl ca-certificates procps zstd \
-  && curl -fsSL https://ollama.com/install.sh | sh \
-  && apt-get remove -y curl \
-  && apt-get autoremove -y \
-  && rm -rf /var/lib/apt/lists/* \
-  && mkdir -p /models
-
+COPY --from=build /usr/local/bin/node /usr/local/bin/node
 COPY --from=build /app/package.json ./package.json
 COPY --from=build /app/node_modules ./node_modules
 COPY --from=build /app/dist ./dist
-COPY whitespots-ai-sast /usr/bin/whitespots-ai-sast
-RUN chmod +x /usr/bin/whitespots-ai-sast
+
+RUN mkdir -p /models \
+  && printf '%s\n' '#!/bin/sh' 'set -e' '' 'exec node /app/dist/cli.js "$@"' > /usr/bin/whitespots-ai-sast \
+  && chmod +x /usr/bin/whitespots-ai-sast
 
 ARG PRELOAD_MODEL=false
 ARG OLLAMA_MODEL=qwen2.5-coder
