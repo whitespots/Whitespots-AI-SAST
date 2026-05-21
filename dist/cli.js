@@ -30,7 +30,7 @@ function parseMode(value) {
     return value;
 }
 program
-    .name("ai-sast-scanner")
+    .name("whitespots-ai-sast")
     .description("Lightweight AI-powered SAST scanner that emits structured JSON findings.")
     .version("0.1.0");
 program

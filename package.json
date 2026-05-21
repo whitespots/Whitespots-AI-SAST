@@ -1,10 +1,10 @@
 {
-  "name": "ai-sast-scanner",
+  "name": "whitespots-ai-sast",
   "version": "0.1.0",
   "description": "Lightweight AI-powered SAST scanner CLI for local Docker execution.",
   "type": "module",
   "bin": {
-    "ai-sast-scanner": "dist/cli.js"
+    "whitespots-ai-sast": "dist/cli.js"
   },
   "scripts": {
     "build": "tsc -p tsconfig.json",

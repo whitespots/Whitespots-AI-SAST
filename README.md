@@ -1,4 +1,4 @@
-# AI SAST Docker Scanner
+# Whitespots AI SAST Docker Scanner
 
 Lightweight CLI-first AI SAST scanner that runs from one Docker container and emits structured JSON.
 
@@ -11,7 +11,7 @@ For these purposes we have another self-hosted platform https://docs.whitespots.
 Build the CLI image:
 
 ```bash
-docker build -t ai-sast-scanner .
+docker build -t whitespots-ai-sast .
 ```
 
 On first run, the container pulls the requested Ollama model if it is not already present. For fully offline local-model scanning, preload an Ollama model into the image at build time:
@@ -20,7 +20,7 @@ On first run, the container pulls the requested Ollama model if it is not alread
 docker build \
   --build-arg PRELOAD_MODEL=true \
   --build-arg OLLAMA_MODEL=qwen2.5-coder:0.5b \
-  -t ai-sast-scanner .
+  -t whitespots-ai-sast .
 ```
 
 You can also mount an existing Ollama model store at `/models` instead of baking the model into the image.
@@ -31,15 +31,21 @@ Large first-run pulls can take several minutes. Override the pull timeout if nee
 docker run --rm \
   -e AI_SAST_PULL_TIMEOUT_MS=3600000 \
   -v "$(pwd):/scan" \
-  ai-sast-scanner scan /scan --local --local-model qwen2.5-coder:0.5b
+  whitespots-ai-sast scan /scan --local --local-model qwen2.5-coder:0.5b
 ```
 
 ## Run Local Offline Scan
 
+The Docker image exposes `/usr/bin/whitespots-ai-sast`, so the tool runs as:
+
+```bash
+whitespots-ai-sast <parameters>
+```
+
 ```bash
 docker run --rm \
   -v "$(pwd):/scan" \
-  ai-sast-scanner scan /scan --local --local-model qwen2.5-coder:0.5b
+  whitespots-ai-sast scan /scan --local --local-model qwen2.5-coder:0.5b
 ```
 
 Scan a subdirectory:
@@ -47,7 +53,7 @@ Scan a subdirectory:
 ```bash
 docker run --rm \
   -v "$(pwd):/scan" \
-  ai-sast-scanner scan /scan/project --local
+  whitespots-ai-sast scan /scan/project --local
 ```
 
 Write JSON to a file:
@@ -55,7 +61,7 @@ Write JSON to a file:
 ```bash
 docker run --rm \
   -v "$(pwd):/scan" \
-  ai-sast-scanner scan /scan --local -o /scan/sast-results.json
+  whitespots-ai-sast scan /scan --local -o /scan/sast-results.json
 ```
 
 The scanner always returns:
@@ -73,7 +79,7 @@ Each finding includes `title`, `severity`, `description`, `remediation`, `detail
 External providers are optional and run only when selected:
 
 ```bash
-ai-sast-scanner scan ./repo \
+whitespots-ai-sast scan ./repo \
   --provider openai \
   --model gpt-4.1 \
   --api-key "$OPENAI_API_KEY"
@@ -85,7 +91,7 @@ Or like:
 docker run --rm \
   -v ai-sast-ollama:/models \
   -v "$(pwd):/scan" \
-  ai-sast-scanner scan /scan \
+  whitespots-ai-sast scan /scan \
   --provider grok \
   --model grok-4.20-0309-non-reasoning \
   --api-key "xai-....." \
@@ -125,9 +131,9 @@ Supported languages include JavaScript, TypeScript, Python, Go, Java, PHP, Ruby,
 ## Modes
 
 ```bash
-ai-sast-scanner scan ./repo --mode conservative
-ai-sast-scanner scan ./repo --mode balanced
-ai-sast-scanner scan ./repo --mode aggressive
+whitespots-ai-sast scan ./repo --mode conservative
+whitespots-ai-sast scan ./repo --mode balanced
+whitespots-ai-sast scan ./repo --mode aggressive
 ```
 
 `conservative` filters harder for concrete evidence. `aggressive` sends more code regions to the model.
@@ -137,7 +143,7 @@ For Docker Desktop CPU-only runs, start with `qwen2.5-coder:0.5b`. If you have e
 Useful CPU tuning options:
 
 ```bash
-ai-sast-scanner scan ./repo --local \
+whitespots-ai-sast scan ./repo --local \
   --local-model qwen2.5-coder:0.5b \
   --ctx-size 2048 \
   --timeout-ms 600000
@@ -146,5 +152,5 @@ ai-sast-scanner scan ./repo --local \
 Optional second-pass validation:
 
 ```bash
-ai-sast-scanner scan ./repo --second-pass
+whitespots-ai-sast scan ./repo --second-pass
 ```

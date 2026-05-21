@@ -6,12 +6,12 @@ RUN apt-get update \
   && apt-get install -y --no-install-recommends python3 make g++ ca-certificates \
   && rm -rf /var/lib/apt/lists/*
 
-COPY package.json package-lock.json* .npmrc tsconfig.json ./
+COPY package.json package-lock.json* tsconfig.json ./
 COPY src ./src
 
-RUN npm install \
+RUN npm ci --legacy-peer-deps \
   && npm run build \
-  && npm prune --omit=dev
+  && npm prune --omit=dev --legacy-peer-deps
 
 FROM node:20-bookworm-slim
 
@@ -32,6 +32,8 @@ RUN apt-get update \
 COPY --from=build /app/package.json ./package.json
 COPY --from=build /app/node_modules ./node_modules
 COPY --from=build /app/dist ./dist
+COPY whitespots-ai-sast /usr/bin/whitespots-ai-sast
+RUN chmod +x /usr/bin/whitespots-ai-sast
 
 ARG PRELOAD_MODEL=false
 ARG OLLAMA_MODEL=qwen2.5-coder
@@ -43,5 +45,5 @@ RUN if [ "$PRELOAD_MODEL" = "true" ]; then \
     kill "$pid"; \
   fi
 
-ENTRYPOINT ["node", "/app/dist/cli.js"]
+ENTRYPOINT ["/usr/bin/whitespots-ai-sast"]
 CMD ["--help"]
