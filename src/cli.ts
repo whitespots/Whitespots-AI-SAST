@@ -3,7 +3,7 @@ import { Command, InvalidArgumentError } from "commander";
 import { writeFile } from "node:fs/promises";
 import { resolve } from "node:path";
 import { progress } from "./progress.js";
-import type { ProviderName, ScanMode, ScanOptions } from "./types.js";
+import type { ProviderName, ScanDepth, ScanMode, ScanOptions } from "./types.js";
 
 const processWithWarningControls = process as NodeJS.Process & { noDeprecation?: boolean };
 processWithWarningControls.noDeprecation = true;
@@ -36,6 +36,14 @@ function parseMode(value: string): ScanMode {
   return value as ScanMode;
 }
 
+function parseScanMode(value: string): ScanDepth {
+  const modes = new Set(["fast", "balanced", "deep"]);
+  if (!modes.has(value)) {
+    throw new InvalidArgumentError(`Unsupported scan mode: ${value}`);
+  }
+  return value as ScanDepth;
+}
+
 program
   .name("whitespots-ai-sast")
   .description("Lightweight AI-powered SAST scanner that emits structured JSON findings.")
@@ -55,7 +63,10 @@ program
   .option("--retries <count>", "Provider retry count", parsePositiveInt, 2)
   .option("--ctx-size <tokens>", "Local model context size", parsePositiveInt, 2048)
   .option("--mode <mode>", "Scan mode: conservative, balanced, aggressive", parseMode, "balanced")
+  .option("--scan-mode <mode>", "File selection depth: fast, balanced, deep", parseScanMode, "deep")
   .option("--second-pass", "Ask the provider to review generated findings before output", false)
+  .option("--skip-large-files", "Skip files larger than --max-file-bytes", true)
+  .option("--no-skip-large-files", "Read files even when larger than --max-file-bytes")
   .option("--max-file-bytes <bytes>", "Skip files larger than this size", parsePositiveInt, 750000)
   .option("--max-chunk-lines <lines>", "Maximum lines per AI analysis chunk", parsePositiveInt, 180)
   .action(async (target: string, raw: Record<string, unknown>) => {
@@ -77,7 +88,9 @@ program
       retries: Number(raw.retries),
       ctxSize: Number(raw.ctxSize),
       mode: raw.mode as ScanMode,
+      scanMode: raw.scanMode as ScanDepth,
       secondPass: Boolean(raw.secondPass),
+      skipLargeFiles: raw.skipLargeFiles !== false,
       maxFileBytes: Number(raw.maxFileBytes),
       maxChunkLines: Number(raw.maxChunkLines)
     };

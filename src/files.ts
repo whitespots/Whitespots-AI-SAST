@@ -106,7 +106,7 @@ export async function collectSourceFiles(options: ScanOptions): Promise<SourceFi
     }
 
     const stat = await lstat(absolutePath);
-    if (!stat.isFile() || stat.size > options.maxFileBytes) {
+    if (!stat.isFile() || (options.skipLargeFiles && stat.size > options.maxFileBytes)) {
       continue;
     }
 

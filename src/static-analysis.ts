@@ -30,6 +30,12 @@ export function buildRegions(files: SourceFile[], maxChunkLines: number, mode: S
     .sort((a, b) => b.score - a.score);
 }
 
+export function scoreSourceFile(file: SourceFile): number {
+  const lines = file.content.split(/\r?\n/);
+  const signals = collectSignals(lines);
+  return scoreRegion(file.content, signals);
+}
+
 function regionsForFile(file: SourceFile, maxChunkLines: number, mode: ScanMode): CodeRegion[] {
   const lines = file.content.split(/\r?\n/);
   const signals = collectSignals(lines);

@@ -1,15 +1,19 @@
 import { collectSourceFiles } from "./files.js";
-import { buildRegions } from "./static-analysis.js";
+import { buildRegions, scoreSourceFile } from "./static-analysis.js";
 import { createProvider } from "./providers/index.js";
 import { normalizeAndFilterFindings } from "./validation.js";
 import { progress } from "./progress.js";
-import type { CodeRegion, Finding, ScanOptions, ScanResult } from "./types.js";
+import type { CodeRegion, Finding, ScanDepth, ScanOptions, ScanResult, SourceFile } from "./types.js";
 
 export async function scanTarget(options: ScanOptions): Promise<ScanResult> {
   progress(`collecting source files from ${options.targetPath}`);
   const files = await collectSourceFiles(options);
   progress(`collected ${files.length} supported source file${files.length === 1 ? "" : "s"}`);
-  const regions = buildRegions(files, options.maxChunkLines, options.mode);
+  const selectedFiles = selectFilesForScanMode(files, options.scanMode);
+  if (selectedFiles.length !== files.length) {
+    progress(`scan mode ${options.scanMode} selected ${selectedFiles.length}/${files.length} most interesting file${selectedFiles.length === 1 ? "" : "s"}`);
+  }
+  const regions = buildRegions(selectedFiles, options.maxChunkLines, options.mode);
   progress(`selected ${regions.length} security-sensitive code region${regions.length === 1 ? "" : "s"} for analysis`);
   if (regions.length === 0) {
     progress("no risky regions selected; emitting empty JSON results");
@@ -49,6 +53,30 @@ export async function scanTarget(options: ScanOptions): Promise<ScanResult> {
   }
 
   return { results: filtered };
+}
+
+function selectFilesForScanMode(files: SourceFile[], scanMode: ScanDepth): SourceFile[] {
+  const limit = fileLimitForScanMode(scanMode);
+  if (!limit || files.length <= limit) {
+    return files;
+  }
+
+  return files
+    .map((file) => ({ file, score: scoreSourceFile(file) }))
+    .sort((a, b) => b.score - a.score || a.file.relativePath.localeCompare(b.file.relativePath))
+    .slice(0, limit)
+    .map((entry) => entry.file);
+}
+
+function fileLimitForScanMode(scanMode: ScanDepth): number | undefined {
+  switch (scanMode) {
+    case "fast":
+      return 10;
+    case "balanced":
+      return 50;
+    default:
+      return undefined;
+  }
 }
 
 function findRegionForFinding(regions: CodeRegion[], finding: Finding): CodeRegion | undefined {

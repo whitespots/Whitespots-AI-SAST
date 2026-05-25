@@ -28,6 +28,8 @@ Build from the current local checkout with the development Dockerfile:
 docker build -f Dockerfile.dev -t whitespots-ai-sast:dev .
 ```
 
+Use `Dockerfile.dev` while testing unpushed local changes. The default `Dockerfile` always clones GitHub, so it only includes changes already available in the selected remote branch or tag.
+
 On first run, the container pulls the requested Ollama model if it is not already present. For fully offline local-model scanning, preload an Ollama model into the image at build time:
 
 ```bash
@@ -85,8 +87,26 @@ Write JSON to a file:
 ```bash
 docker run --rm \
   -v "$(pwd):/scan" \
-  whitespots-ai-sast scan /scan --local -o /scan/sast-results.json
+whitespots-ai-sast scan /scan --local -o /scan/sast-results.json
 ```
+
+Use scan depth to control how much of large repositories is analyzed:
+
+```bash
+whitespots-ai-sast scan ./repo --scan-mode fast
+whitespots-ai-sast scan ./repo --scan-mode balanced
+whitespots-ai-sast scan ./repo --scan-mode deep
+```
+
+`deep` is the default and scans every supported source file. `balanced` scans the 50 most interesting files. `fast` scans only the 10 most interesting files.
+
+Large files are skipped by default using `--max-file-bytes`:
+
+```bash
+whitespots-ai-sast scan ./repo --skip-large-files --max-file-bytes 750000
+```
+
+The scanner ignores common generated and dependency paths by default, including `dist/`, `build/`, `vendor/`, `*.min.js`, and `*.lock`.
 
 The scanner always returns:
 

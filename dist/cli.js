@@ -29,6 +29,13 @@ function parseMode(value) {
     }
     return value;
 }
+function parseScanMode(value) {
+    const modes = new Set(["fast", "balanced", "deep"]);
+    if (!modes.has(value)) {
+        throw new InvalidArgumentError(`Unsupported scan mode: ${value}`);
+    }
+    return value;
+}
 program
     .name("whitespots-ai-sast")
     .description("Lightweight AI-powered SAST scanner that emits structured JSON findings.")
@@ -47,7 +54,10 @@ program
     .option("--retries <count>", "Provider retry count", parsePositiveInt, 2)
     .option("--ctx-size <tokens>", "Local model context size", parsePositiveInt, 2048)
     .option("--mode <mode>", "Scan mode: conservative, balanced, aggressive", parseMode, "balanced")
+    .option("--scan-mode <mode>", "File selection depth: fast, balanced, deep", parseScanMode, "deep")
     .option("--second-pass", "Ask the provider to review generated findings before output", false)
+    .option("--skip-large-files", "Skip files larger than --max-file-bytes", true)
+    .option("--no-skip-large-files", "Read files even when larger than --max-file-bytes")
     .option("--max-file-bytes <bytes>", "Skip files larger than this size", parsePositiveInt, 750000)
     .option("--max-chunk-lines <lines>", "Maximum lines per AI analysis chunk", parsePositiveInt, 180)
     .action(async (target, raw) => {
@@ -68,7 +78,9 @@ program
         retries: Number(raw.retries),
         ctxSize: Number(raw.ctxSize),
         mode: raw.mode,
+        scanMode: raw.scanMode,
         secondPass: Boolean(raw.secondPass),
+        skipLargeFiles: raw.skipLargeFiles !== false,
         maxFileBytes: Number(raw.maxFileBytes),
         maxChunkLines: Number(raw.maxChunkLines)
     };

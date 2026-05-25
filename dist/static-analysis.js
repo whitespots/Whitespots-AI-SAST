@@ -24,6 +24,11 @@ export function buildRegions(files, maxChunkLines, mode) {
         .filter((region) => mode === "aggressive" || region.score >= minimumScore(mode))
         .sort((a, b) => b.score - a.score);
 }
+export function scoreSourceFile(file) {
+    const lines = file.content.split(/\r?\n/);
+    const signals = collectSignals(lines);
+    return scoreRegion(file.content, signals);
+}
 function regionsForFile(file, maxChunkLines, mode) {
     const lines = file.content.split(/\r?\n/);
     const signals = collectSignals(lines);

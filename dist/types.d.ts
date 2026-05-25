@@ -1,5 +1,6 @@
 export type OutputFormat = "json";
 export type ScanMode = "conservative" | "balanced" | "aggressive";
+export type ScanDepth = "fast" | "balanced" | "deep";
 export type ProviderName = "local" | "openai" | "anthropic" | "llama-remote" | "grok";
 export interface ScanOptions {
     targetPath: string;
@@ -14,7 +15,9 @@ export interface ScanOptions {
     retries: number;
     ctxSize: number;
     mode: ScanMode;
+    scanMode: ScanDepth;
     secondPass: boolean;
+    skipLargeFiles: boolean;
     maxFileBytes: number;
     maxChunkLines: number;
 }
